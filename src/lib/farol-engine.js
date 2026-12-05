@@ -41,6 +41,7 @@ import {
 } from './farol/metrics';
 import {
   PRECISION_ICONS,
+  getCategoryIconSvg,
   renderCategoryBadge,
 } from './farol/icons';
 import {
@@ -50,6 +51,7 @@ import {
   buildAccumulatedAreaSvg,
   fmtAxisCompactBRL,
   buildTopRoundedBarPath,
+  buildSmoothSvgPath,
 } from './farol/charts';
 import {
   createAnalyticsTracker,
@@ -4663,11 +4665,18 @@ export function initFarolApp() {
     delRecBtn.addEventListener('click', () => {
       const recId = document.getElementById('rec-id').value;
       if (!recId) return;
-      state.recurrences = state.recurrences.filter(r => r.id !== recId);
-      state.transactions = state.transactions.filter(t => !(t.recurrenceId === recId && (t.date || '').startsWith(state.selectedMonth)));
-      saveState();
-      closeFarolModal('modal-recurrence');
-      renderApp();
+      closeFarolModal('modal-recurrence', true);
+      openDialogModal({
+        title: 'Excluir recorrência',
+        message: 'Tem certeza que deseja excluir esta recorrência? O lançamento gerado no mês selecionado também será removido.',
+        confirmLabel: 'Excluir',
+        onConfirm: () => {
+          state.recurrences = state.recurrences.filter(r => r.id !== recId);
+          state.transactions = state.transactions.filter(t => !(t.recurrenceId === recId && (t.date || '').startsWith(state.selectedMonth)));
+          saveState();
+          renderApp();
+        }
+      });
     });
   }
 
@@ -4827,10 +4836,17 @@ export function initFarolApp() {
   document.getElementById('btn-delete-invoice').addEventListener('click', () => {
     const accId = document.getElementById('inv-account-id').value;
     if (!accId || state.accounts.length <= 1) return;
-    state.accounts = state.accounts.filter(a => a.id !== accId);
-    saveState();
-    closeFarolModal('modal-invoice');
-    renderApp();
+    closeFarolModal('modal-invoice', true);
+    openDialogModal({
+      title: 'Excluir cartão',
+      message: 'Tem certeza que deseja excluir este cartão? Os lançamentos existentes permanecerão no histórico.',
+      confirmLabel: 'Excluir',
+      onConfirm: () => {
+        state.accounts = state.accounts.filter(a => a.id !== accId);
+        saveState();
+        renderApp();
+      }
+    });
   });
 
   // Salvar Ativo / Patrimônio
@@ -4885,10 +4901,17 @@ export function initFarolApp() {
   document.getElementById('btn-delete-asset').addEventListener('click', () => {
     const id = document.getElementById('ast-id').value;
     if (!id) return;
-    state.assets = state.assets.filter(a => a.id !== id);
-    saveState();
-    closeFarolModal('modal-asset');
-    renderApp();
+    closeFarolModal('modal-asset', true);
+    openDialogModal({
+      title: 'Excluir ativo',
+      message: 'Tem certeza que deseja excluir este ativo do patrimônio?',
+      confirmLabel: 'Excluir',
+      onConfirm: () => {
+        state.assets = state.assets.filter(a => a.id !== id);
+        saveState();
+        renderApp();
+      }
+    });
   });
 
   ['tx-type', 'tx-method', 'tx-installments'].forEach(id => {
@@ -5043,10 +5066,17 @@ export function initFarolApp() {
   });
 
   document.getElementById('btn-reset-demo').addEventListener('click', () => {
-    state = { ...getDefaultState(state.profile.name), isExplicitDemo: true };
-    saveState();
-    closeFarolModal('modal-profile');
-    renderApp();
+    closeFarolModal('modal-profile', true);
+    openDialogModal({
+      title: 'Restaurar modelo',
+      message: 'Isso apaga TODOS os seus lançamentos, contas, metas, recorrências e patrimônio e volta ao modelo inicial. Essa ação não pode ser desfeita. Deseja continuar?',
+      confirmLabel: 'Apagar e restaurar',
+      onConfirm: () => {
+        state = { ...getDefaultState(state.profile.name), isExplicitDemo: true };
+        saveState();
+        renderApp();
+      }
+    });
   });
 
   // Salvar Nova / Editar Recorrência
